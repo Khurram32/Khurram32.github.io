@@ -317,10 +317,13 @@ const where=()=>{const c=secs.map(s=>{const r=s.getBoundingClientRect();return r
   return[k,smooth(((-c[k])/(c[k+1]-c[k])-.3)/.4)].map(v=>still?Math.round(v):v)}
 
 const prog=s=>{if(still)return 1;const r=secs[s].getBoundingClientRect();return wide?clamp(-r.top/(r.height-vh)):clamp((vh*.7-r.top)/r.height)}
-// Three depths of loose noise that slide at their own speed as the page scrolls.
-const depth=[[.06,1.5,.5],[.18,2.5,.5],[.55,7,.22]].map(([d,z,a])=>({d,z,a,p:Array.from({length:44},()=>[Math.random(),Math.random()])}))
+// Three depths of loose noise that slide at their own speed as the page scrolls. From December to February they fall as snow.
+const winter=[11,0,1].includes(new Date().getMonth())
+const depth=[[.06,1.1,.55,14,70],[.18,1.9,.6,26,46],[.4,3.4,.42,44,20]].map(([d,z,a,fall,n])=>({d,z,a,fall,p:Array.from({length:n},()=>[Math.random(),Math.random(),Math.random()*TAU])}))
 let px=0,py=0
-const layer=L=>{g.globalAlpha=L.a;g.fillStyle=L.z>5?hi:fg;const H2=vh+40;for(const[a,b]of L.p)g.fillRect(a*vw+px*L.d*70,((b*H2-scrollY*L.d+py*L.d*70)%H2+H2)%H2-20,L.z,L.z);g.globalAlpha=1}
+const layer=(L,t)=>{const H2=vh+40,s=winter&&!still?t/1000:0;g.globalAlpha=L.a;g.fillStyle=winter?'#fff':fg;g.beginPath()
+  for(const[a,b,c]of L.p){const x=a*vw+px*L.d*70+Math.sin(s*.5+c)*L.z*7,y=((b*H2+s*L.fall*(.8+c*.07)-scrollY*L.d+py*L.d*70)%H2+H2)%H2-20,z=L.z*(.7+c*.1);g.moveTo(x+z,y);g.arc(x,y,z,0,TAU)}
+  g.fill();g.globalAlpha=1}
 const tag=(s,x,y,c=fg)=>{g.font='600 14px "Instrument Sans",sans-serif';const w=g.measureText(s).width+14,l=clamp(box.x+(x/W-.5)*box.w,4,vw-w-4),t=box.y+(y/H-.5)*box.h
   g.fillStyle=bg;g.fillRect(l,t-15,w,22);g.fillStyle=c;g.fillText(s,l+7,t+1)}
 const overlay=(s,a,t)=>{if(a<=0)return;g.globalAlpha=a;const u=v=>box.x+(v/W-.5)*box.w,v=y=>box.y+(y/H-.5)*box.h,p=prog(s)
@@ -340,7 +343,7 @@ function draw(t){
   const reel=reelEl.getBoundingClientRect(),near=smooth((vh-reel.top)/(vh*.7))*smooth(reel.bottom/(vh*.6))
   wallEl.style.setProperty('--walk',near.toFixed(3));play(films[0],near<1);play(films[1],near>0)
   const lit=k==0?1-e*.88:k==3?.12+e*.88:.12;wallEl.style.setProperty('--lit',Math.max(lit,over*.55).toFixed(3))
-  g.clearRect(0,0,vw,vh);layer(depth[0]);layer(depth[1])
+  g.clearRect(0,0,vw,vh);layer(depth[0],t);layer(depth[1],t)
   const R=wide?95:60
   for(let i=0;i<M;i++){
     const wob=still?0:.0022,d=k+e>2.5&&k+e<3.5&&!still?Math.sin(t*.0016+(A.x[i]+(B.x[i]-A.x[i])*e)*9)*.008:0
@@ -354,7 +357,7 @@ function draw(t){
   const src=e<.5?A:B,z=(wide?1.35:1.05)*Math.sqrt(N/M),edge=src==T[3]?.22+.3*prog(3):9
   for(let c=0;c<2;c++){g.fillStyle=c?hi:fg;for(let i=0;i<M;i++)if(src.c[i]==c&&(!c||src.x[i]<edge)){const s=src.s[i]*z;g.fillRect(X[i],Y[i],s,s)}}
   g.globalAlpha=1;overlay(k,1-smooth(e*4),t);overlay(k+1,smooth(e*4-3),t)
-  layer(depth[2])
+  layer(depth[2],t)
   for(let i=1;i<4;i++)secs[i].style.setProperty('--p',prog(i).toFixed(3))
   $('me').className=epoch>88&&k==0&&e<.1?'on':''
   const r=wv.getBoundingClientRect()
